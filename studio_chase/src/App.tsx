@@ -1,8 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 gsap.registerPlugin(ScrollTrigger)
+
+// Shared class strings
+
+const section =
+  'mx-auto grid max-w-[1280px] gap-x-12 gap-y-6 px-(--pad) pt-[clamp(72px,12vw,144px)] min-[800px]:grid-cols-[1fr_3fr]'
+const heading = 'text-[20px] font-normal'
+const statement =
+  'max-w-[24em] text-[clamp(26px,4vw,44px)] leading-[1.2] tracking-[-.02em]'
+const pillBase =
+  'inline-block rounded-full border px-7 py-4 font-sans text-[11px] uppercase tracking-[.2em] transition-colors duration-300'
+const pill = `${pillBase} border-ink hover:bg-ink hover:text-bg`
+const pillLight = `${pillBase} border-white hover:bg-white hover:text-ink focus-visible:outline-white`
+const reduceMotion =
+  'motion-reduce:duration-[.01ms]! motion-reduce:delay-0!'
 
 // Project data
 
@@ -26,6 +40,13 @@ const projects = [
   },
 ]
 
+const menuLinks = [
+  { label: 'WORK', href: '#work', delay: '.25s' },
+  { label: 'ABOUT', href: '#about', delay: '.35s' },
+  { label: 'LAB', href: '#lab', delay: '.45s' },
+  { label: 'CONTACT', href: '#contact', delay: '.55s' },
+]
+
 // Loader
 
 function Loader() {
@@ -40,8 +61,8 @@ function Loader() {
   if (!visible) return null
 
   return (
-    <div className="loader">
-      <div className="loader-line" />
+    <div className="fixed inset-0 z-999 grid place-items-center bg-bg">
+      <div className="h-px w-30 origin-left animate-grow bg-ink motion-reduce:animate-none" />
     </div>
   )
 }
@@ -50,21 +71,15 @@ function Loader() {
 
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const headerRef = useRef<HTMLElement>(null)
-  const heroRef = useRef<HTMLElement>(null)
+  const [show, setShow] = useState(false)
 
   useEffect(() => {
-    const hero = document.querySelector('.hero')
+    const hero = document.querySelector('#top')
 
-    if (!hero || !headerRef.current) return
+    if (!hero) return
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        headerRef.current?.classList.toggle(
-          'show',
-          entry.intersectionRatio < 0.3
-        )
-      },
+      ([entry]) => setShow(entry.intersectionRatio < 0.3),
       { threshold: [0, 0.3, 1] }
     )
 
@@ -74,33 +89,41 @@ function Header() {
   }, [])
 
   useEffect(() => {
-    document.documentElement.classList.toggle('menu-open', menuOpen)
+    document.documentElement.classList.toggle('overflow-hidden', menuOpen)
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-      }
+      if (event.key === 'Escape') setMenuOpen(false)
     }
 
     window.addEventListener('keydown', handleKeyDown)
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
-      document.documentElement.classList.remove('menu-open')
+      document.documentElement.classList.remove('overflow-hidden')
     }
   }, [menuOpen])
 
-  const closeMenu = () => setMenuOpen(false)
-
   return (
     <>
-      <header ref={headerRef} className="site-header">
-        <a href="#top" className="brand">
+      <header
+        className={`fixed inset-x-0 top-0 z-60 flex items-center justify-between border-b px-(--pad) py-4 ${reduceMotion} ${
+          menuOpen
+            ? 'border-transparent bg-transparent'
+            : 'border-ink/8 bg-bg/85 backdrop-blur-[14px]'
+        } ${
+          show
+            ? 'visible translate-y-0 opacity-100 [transition:translate_.7s_var(--ease),opacity_.5s,visibility_0s]'
+            : 'invisible -translate-y-full opacity-0 [transition:translate_.7s_var(--ease),opacity_.5s,visibility_0s_.7s]'
+        }`}
+      >
+        <a href="#top" className="font-sans text-[13px] font-bold tracking-[.25em]">
           STUDIO CHASE
         </a>
 
         <button
-          className={`orb ${menuOpen ? 'active' : ''}`}
+          className={`relative size-11 cursor-pointer rounded-full bg-ink text-bg [transition:rotate_.6s_var(--ease)] before:absolute before:top-1/2 before:left-1/2 before:-mt-[.75px] before:-ml-2 before:h-[1.5px] before:w-4 before:bg-current before:content-[''] after:absolute after:top-1/2 after:left-1/2 after:-mt-[.75px] after:-ml-2 after:h-[1.5px] after:w-4 after:rotate-90 after:bg-current after:content-[''] ${
+            menuOpen ? 'rotate-45' : ''
+          }`}
           onClick={() => setMenuOpen(prev => !prev)}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
@@ -111,16 +134,31 @@ function Header() {
 
       <nav
         id="cMenu"
-        className={`circle-menu ${menuOpen ? 'open' : ''}`}
+        className={`fixed inset-0 z-55 grid place-items-center bg-white text-center ${reduceMotion} ${
+          menuOpen
+            ? 'visible [clip-path:circle(150vmax_at_var(--ox)_38px)] [transition:clip-path_.9s_var(--ease),visibility_0s]'
+            : 'invisible [clip-path:circle(0px_at_var(--ox)_38px)] [transition:clip-path_.9s_var(--ease),visibility_0s_.9s]'
+        }`}
         aria-label="Main menu"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
       >
         <div>
-          <a href="#work" onClick={closeMenu}>WORK</a>
-          <a href="#about" onClick={closeMenu}>ABOUT</a>
-          <a href="#lab" onClick={closeMenu}>LAB</a>
-          <a href="#contact" onClick={closeMenu}>CONTACT</a>
+          {menuLinks.map(link => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              style={{ '--d': link.delay } as CSSProperties}
+              className={`block text-[clamp(48px,13vw,112px)] leading-[1.05] tracking-[-.04em] hover:text-[#8a8478] ${reduceMotion} ${
+                menuOpen
+                  ? 'translate-y-0 opacity-100 [transition:opacity_.6s_var(--d),translate_.9s_var(--ease)_var(--d),color_.3s]'
+                  : 'translate-y-10 opacity-0 [transition:opacity_.3s,translate_.3s,color_.3s]'
+              }`}
+            >
+              {link.label}
+            </a>
+          ))}
         </div>
       </nav>
     </>
@@ -133,6 +171,7 @@ function Hero() {
   const heroRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [videoEnded, setVideoEnded] = useState(false)
 
   useEffect(() => {
     const hero = heroRef.current
@@ -141,9 +180,7 @@ function Hero() {
 
     if (!hero || !content || !video) return
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return
-    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const context = gsap.context(() => {
       gsap.to(content, {
@@ -175,27 +212,48 @@ function Hero() {
   }, [])
 
   return (
-    <section ref={heroRef} className="hero" id="top">
+    <section
+      ref={heroRef}
+      id="top"
+      className={`relative grid h-svh min-h-[520px] place-items-center overflow-hidden p-(--pad) transition-colors duration-1000 ${
+        videoEnded ? 'bg-black text-white' : 'bg-bg text-ink'
+      }`}
+    >
       <video
         ref={videoRef}
-        className="hero-video"
+        className={`absolute inset-0 size-full object-cover will-change-transform transition-opacity duration-1000 ${
+          videoEnded ? 'opacity-0' : 'opacity-100'
+        }`}
         src="/hero.mp4"
         autoPlay
         muted
-        loop
         playsInline
+        onEnded={() => setVideoEnded(true)}
       />
 
-      <div ref={contentRef} className="hero-inner">
-        <h1>
+      <img
+        src="/logo3.png"
+        alt=""
+        className={`absolute inset-0 size-full object-contain transition-opacity duration-1000 ${
+          videoEnded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+
+      <div
+        ref={contentRef}
+        className="relative z-1 text-center will-change-[transform,opacity]"
+      >
+        <h1 className="text-[clamp(56px,16vw,140px)] leading-[.85] font-normal tracking-[-.04em]">
           Studio
           <br />
           Chase
         </h1>
 
-        <p>HIGH QUALITY ANIMATION STUDIO</p>
+        <p className="mt-6 font-sans text-[11px] tracking-[.3em] opacity-60">
+          HIGH QUALITY ANIMATION STUDIO
+        </p>
 
-        <a href="#work" className="hero-btn">
+        <a href="#work" className={`${videoEnded ? pillLight : pill} mt-9`}>
           Explore Collection
         </a>
       </div>
@@ -212,25 +270,19 @@ type ProjectCardProps = {
   index: number
 }
 
-function ProjectCard({
-  title,
-  description,
-  video,
-  index,
-}: ProjectCardProps) {
+function ProjectCard({ title, description, video, index }: ProjectCardProps) {
   const cardRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(false)
 
   useEffect(() => {
     const card = cardRef.current
 
     if (!card) return
 
-    card.style.transitionDelay = `${index * 0.07}s`
-
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          card.classList.add('active')
+          setActive(true)
           observer.disconnect()
         }
       },
@@ -240,12 +292,20 @@ function ProjectCard({
     observer.observe(card)
 
     return () => observer.disconnect()
-  }, [index])
+  }, [])
 
   return (
-    <div ref={cardRef} className="project-card">
+    <div
+      ref={cardRef}
+      style={{ transitionDelay: `${index * 0.07}s` }}
+      className={`relative flex h-[200px] flex-col justify-between overflow-hidden rounded-[28px] border border-[#222] bg-[#1c1c1c] p-6 transition-all duration-800 ease-(--ease) ${
+        active
+          ? 'translate-y-0 scale-100 opacity-100 hover:-translate-y-1 hover:scale-[1.02] hover:[transform:perspective(600px)_rotateX(6deg)_rotateY(-8deg)]'
+          : 'translate-y-10 scale-[.97] opacity-0'
+      }`}
+    >
       <video
-        className="card-video"
+        className="pointer-events-none absolute inset-0 size-full object-cover"
         src={video}
         autoPlay
         muted
@@ -254,9 +314,11 @@ function ProjectCard({
         preload="metadata"
       />
 
-      <b>{title}</b>
+      <div className="absolute inset-0 z-1 bg-linear-to-t from-black/80 to-black/10" />
 
-      <p>{description}</p>
+      <b className="relative z-2 text-white">{title}</b>
+
+      <p className="relative z-2 text-white">{description}</p>
     </div>
   )
 }
@@ -265,16 +327,12 @@ function ProjectCard({
 
 function Work() {
   return (
-    <section className="section" id="work">
-      <h2>Work</h2>
+    <section className={section} id="work">
+      <h2 className={heading}>Work</h2>
 
-      <div className="project-grid grid grid-cols-1 gap-5 max-w-[800px] mx-auto w-full">
+      <div className="grid w-full max-w-[800px] grid-cols-1 gap-5 min-[700px]:grid-cols-2">
         {projects.map((project, index) => (
-          <ProjectCard
-            key={project.video}
-            {...project}
-            index={index}
-          />
+          <ProjectCard key={project.video} {...project} index={index} />
         ))}
       </div>
     </section>
@@ -285,14 +343,13 @@ function Work() {
 
 function About() {
   return (
-    <section className="section" id="about">
-      <h2>About</h2>
+    <section className={section} id="about">
+      <h2 className={heading}>About</h2>
 
-      <p className="statement">
-        Studio Chase is an animation studio.
-        We design and animate title sequences,
-        characters and product films, from first
-        sketch to final frame.
+      <p className={statement}>
+        Studio Chase is an animation studio. We design and animate title
+        sequences, characters and product films, from first sketch to final
+        frame.
       </p>
     </section>
   )
@@ -302,12 +359,11 @@ function About() {
 
 function Lab() {
   return (
-    <section className="section" id="lab">
-      <h2>Lab</h2>
+    <section className={section} id="lab">
+      <h2 className={heading}>Lab</h2>
 
-      <p className="statement">
-        Tests, prototypes and small experiments
-        we make between projects.
+      <p className={statement}>
+        Tests, prototypes and small experiments we make between projects.
       </p>
     </section>
   )
@@ -316,30 +372,33 @@ function Lab() {
 // Contact
 
 function Contact() {
+  const body = 'max-w-[420px] font-sans text-sm leading-[1.8] opacity-60'
+
   return (
-    <section className="section" id="contact">
-      <h2>Contact</h2>
+    <section className={section} id="contact">
+      <h2 className={heading}>Contact</h2>
 
-      <div className="contact-content">
-        <h3>Have a project in mind?</h3>
+      <div className="flex flex-col gap-6">
+        <h3 className="text-[clamp(36px,7vw,76px)] leading-none font-normal tracking-[-.04em]">
+          Have a project in mind?
+        </h3>
 
-        <p>
-          Let's bring your ideas to life.
-          Whether it's animation, character design,
-          storytelling or a creative collaboration,
-          we'd love to hear from you.
+        <p className={body}>
+          Let's bring your ideas to life. Whether it's animation, character
+          design, storytelling or a creative collaboration, we'd love to hear
+          from you.
         </p>
 
         <a
           href="https://www.instagram.com/studio__chase/"
           target="_blank"
           rel="noopener noreferrer"
-          className="contact-btn"
+          className={`${pill} w-fit`}
         >
           Contact us on Instagram ↗
         </a>
 
-        <p>@studio__chase</p>
+        <p className={body}>@studio__chase</p>
       </div>
     </section>
   )
@@ -349,7 +408,7 @@ function Contact() {
 
 function Footer() {
   return (
-    <footer>
+    <footer className="mx-auto max-w-[1280px] px-(--pad) pt-[clamp(72px,12vw,144px)] pb-8 font-sans text-sm opacity-60">
       &copy; {new Date().getFullYear()} Studio Chase
     </footer>
   )
