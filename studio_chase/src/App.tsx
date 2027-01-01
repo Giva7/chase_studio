@@ -21,27 +21,53 @@ const reduceMotion =
 // Project data
 
 const projects = [
+  
   {
+    id: 'story-time',
+    title: 'Story Time',
+    description: 'Dive into deep and detailed world building and character design with us',
+    video: '/Storytime.mp4',
+  },
+  {
+    id: 'complex-motion',
+    title: 'kaizen',
+    description: 'Illustrating how we merge complex motion, backgrounds, and sound to match various character designs and plots.',
+    video: '/Complexmotion.mp4',
+  },
+  {
+    id: 'AppleBlack',
+    title: 'Apple Black',
+    description: '',
+    video: '/appleblack.mp4',
+  },
+  {
+    id: 'high-tech-low-life',
     title: 'High tech low life',
     description: 'A sneak peak into our work on the novel',
     video: '/Hightech.mp4',
   },
   {
-    title: 'Story Time',
-    description:
-      'Dive into deep and detailed world building and character design with us',
-    video: '/Storytime.mp4',
-  },
-  {
-    title: '',
-    description:
-      'Illustrating how we merge complex motion, backgrounds, and sound to match various character designs and plots.',
-    video: '/Complexmotion.mp4',
+    id: 'dental-ad',
+    title: 'Dental advertisment',
+    description: '',
+    video: '/dentalad.mp4',
   },
 ]
 
+// Shuffle a copy of the list, then keep the first few
+function pickRandom<T>(items: T[], count: number) {
+  const copy = [...items]
+
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+
+  return copy.slice(0, count)
+}
+
 const menuLinks = [
-  { label: 'WORK', href: '#work', delay: '.25s' },
+  { label: 'WORK', href: '#/work', delay: '.25s' },
   { label: 'ABOUT', href: '#about', delay: '.35s' },
   { label: 'LAB', href: '#lab', delay: '.45s' },
   { label: 'CONTACT', href: '#contact', delay: '.55s' },
@@ -69,9 +95,10 @@ function Loader() {
 
 // Header
 
-function Header() {
+function Header({ onWork }: { onWork: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [show, setShow] = useState(false)
+  const [pastHero, setPastHero] = useState(false)
+  const show = onWork || pastHero
 
   useEffect(() => {
     const hero = document.querySelector('#top')
@@ -79,14 +106,14 @@ function Header() {
     if (!hero) return
 
     const observer = new IntersectionObserver(
-      ([entry]) => setShow(entry.intersectionRatio < 0.3),
+      ([entry]) => setPastHero(entry.intersectionRatio < 0.3),
       { threshold: [0, 0.3, 1] }
     )
 
     observer.observe(hero)
 
     return () => observer.disconnect()
-  }, [])
+  }, [onWork])
 
   useEffect(() => {
     document.documentElement.classList.toggle('overflow-hidden', menuOpen)
@@ -264,14 +291,15 @@ function Hero() {
 // Project card
 
 type ProjectCardProps = {
+  id: string
   title: string
   description: string
   video: string
   index: number
 }
 
-function ProjectCard({ title, description, video, index }: ProjectCardProps) {
-  const cardRef = useRef<HTMLDivElement>(null)
+function ProjectCard({ id, title, description, video, index }: ProjectCardProps) {
+  const cardRef = useRef<HTMLAnchorElement>(null)
   const [active, setActive] = useState(false)
 
   useEffect(() => {
@@ -295,7 +323,9 @@ function ProjectCard({ title, description, video, index }: ProjectCardProps) {
   }, [])
 
   return (
-    <div
+    <a
+      href={`#/work/${id}`}
+      aria-label={`Watch ${title || 'complex motion'}`}
       ref={cardRef}
       style={{ transitionDelay: `${index * 0.07}s` }}
       className={`relative flex h-[200px] flex-col justify-between overflow-hidden rounded-[28px] border border-[#222] bg-[#1c1c1c] p-6 transition-all duration-800 ease-(--ease) ${
@@ -319,22 +349,76 @@ function ProjectCard({ title, description, video, index }: ProjectCardProps) {
       <b className="relative z-2 text-white">{title}</b>
 
       <p className="relative z-2 text-white">{description}</p>
-    </div>
+    </a>
   )
 }
 
 // Work section
 
 function Work() {
+  // Picked once when the section appears, so re-renders don't reshuffle
+  const [featured] = useState(() => pickRandom(projects, 3))
+
   return (
     <section className={section} id="work">
       <h2 className={heading}>Work</h2>
 
       <div className="grid w-full max-w-[800px] grid-cols-1 gap-5 min-[700px]:grid-cols-2">
-        {projects.map((project, index) => (
-          <ProjectCard key={project.video} {...project} index={index} />
+        {featured.map((project, index) => (
+          <ProjectCard key={project.id} {...project} index={index} />
         ))}
       </div>
+
+      <a href="#/work" className={`${pill} w-fit min-[800px]:col-start-2`}>
+        View all work
+      </a>
+    </section>
+  )
+}
+
+// Work page
+
+function WorkPage() {
+  // Only one video plays at a time
+  const pauseOthers = (current: HTMLVideoElement) => {
+    document.querySelectorAll<HTMLVideoElement>('video').forEach(video => {
+      if (video !== current) video.pause()
+    })
+  }
+
+  return (
+    <section className="mx-auto flex max-w-[1000px] flex-col gap-16 px-(--pad) pt-28">
+      <div>
+        <a href="#top" className="font-sans text-sm opacity-60">
+          ← Back home
+        </a>
+        <h1 className="mt-4 text-[clamp(48px,10vw,96px)] leading-none font-normal tracking-[-.04em]">
+          Work
+        </h1>
+      </div>
+
+      {projects.map(project => (
+        <article
+          key={project.id}
+          id={`project-${project.id}`}
+          className="flex scroll-mt-6 flex-col gap-3"
+        >
+          <video
+            className="aspect-video w-full rounded-[20px] bg-black"
+            src={project.video}
+            controls
+            playsInline
+            preload="metadata"
+            onPlay={event => pauseOthers(event.currentTarget)}
+          />
+          {project.title && (
+            <h2 className="text-2xl font-normal">{project.title}</h2>
+          )}
+          <p className="font-sans text-sm leading-[1.8] opacity-60">
+            {project.description}
+          </p>
+        </article>
+      ))}
     </section>
   )
 }
@@ -417,18 +501,54 @@ function Footer() {
 // Main application
 
 function App() {
+  const [hash, setHash] = useState(window.location.hash)
+  const onWork = /^#\/work(\/|$)/.test(hash)
+  const wasOnWork = useRef(false)
+
+  useEffect(() => {
+    const handleHashChange = () => setHash(window.location.hash)
+
+    window.addEventListener('hashchange', handleHashChange)
+
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  // Scroll to the right place after switching pages
+  useEffect(() => {
+    if (onWork) {
+      const id = hash.split('/')[2]
+      const target = id ? document.getElementById(`project-${id}`) : null
+
+      if (target) target.scrollIntoView({ behavior: 'instant' })
+      else window.scrollTo({ top: 0, behavior: 'instant' })
+    } else if (wasOnWork.current) {
+      const target = document.getElementById(hash.slice(1))
+
+      if (target) target.scrollIntoView({ behavior: 'instant' })
+      else window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+
+    wasOnWork.current = onWork
+  }, [hash, onWork])
+
   return (
     <>
       <Loader />
 
-      <Header />
+      <Header onWork={onWork} />
 
       <main>
-        <Hero />
-        <Work />
-        <About />
-        <Lab />
-        <Contact />
+        {onWork ? (
+          <WorkPage />
+        ) : (
+          <>
+            <Hero />
+            <Work />
+            <About />
+            <Lab />
+            <Contact />
+          </>
+        )}
       </main>
 
       <Footer />
